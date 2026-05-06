@@ -1,0 +1,2095 @@
+{% load currency_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Member Management | {{ kiosk_system_name }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root {
+      --dark: #0f172a;
+      --brand: #1f7a3a;
+      --accent: #0b5f3a;
+      --muted: #94a3b8;
+      --panel: #ffffff;
+      --gradient: linear-gradient(135deg, #1f7a3a 0%, #0b5f3a 40%, #0d9488 100%);
+    }
+
+    body {
+      background: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    .super-nav {
+      background: var(--dark);
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.4);
+    }
+
+    .nav-pill {
+      border-radius: 999px;
+      padding: 8px 18px;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    .nav-pill.active, .nav-pill:hover {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+
+    .hero-card {
+      background: var(--gradient);
+      color: #fff;
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 25px 55px rgba(15,23,42,0.35);
+    }
+
+    .stat-card {
+      border: none;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 36px rgba(15,23,42,0.08);
+      background: var(--panel);
+      height: 100%;
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      color: #fff;
+    }
+
+    .stat-title {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .table-card {
+      border-radius: 20px;
+      padding: 20px;
+      background: var(--panel);
+      box-shadow: 0 15px 30px rgba(15,23,42,0.07);
+    }
+
+    .table-card table {
+      font-size: 0.9rem;
+    }
+
+    .table-card thead {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+
+    .badge-role {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .role-admin {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .role-cashier {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .role-staff {
+      background: #e9d5ff;
+      color: #6b21a8;
+    }
+
+    .role-member {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .balance-positive {
+      color: #059669;
+      font-weight: 600;
+    }
+
+    .balance-negative {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    /* Custom Logout Confirmation Modal */
+    #logoutConfirmModal {
+      z-index: 9999 !important;
+    }
+    #logoutConfirmModal .modal-dialog {
+      max-width: 480px;
+      margin: 10vh auto;
+      display: flex;
+      align-items: center;
+      min-height: calc(100vh - 20vh);
+    }
+    #logoutConfirmModal .modal-content {
+      border-radius: 18px;
+      border: none;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    @keyframes modalSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-30px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    #logoutConfirmModal .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 9998 !important;
+    }
+    #logoutConfirmModal .modal-header {
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border-bottom: 2px solid #dee2e6;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #logoutConfirmModal .modal-header .modal-title {
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+    }
+    #logoutConfirmModal .modal-header .modal-title i {
+      color: #ff9800;
+      font-size: 1.8rem;
+    }
+    #logoutConfirmModal .modal-body {
+      padding: 32px;
+      text-align: center;
+    }
+    #logoutConfirmModal .modal-body .warning-icon {
+      font-size: 4rem;
+      color: #ff9800;
+      margin-bottom: 20px;
+      display: block;
+    }
+    #logoutConfirmModal .modal-body p {
+      font-size: 1.1rem;
+      color: #495057;
+      line-height: 1.6;
+      margin: 0;
+      font-weight: 400;
+    }
+    #logoutConfirmModal .modal-footer {
+      border-top: 2px solid #e9ecef;
+      padding: 20px 32px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      background: #f8f9fa;
+    }
+    #logoutConfirmModal .modal-footer .btn {
+      min-width: 120px;
+      padding: 12px 24px;
+      font-weight: 600;
+      font-size: 1rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+    #logoutConfirmModal .modal-footer .btn-cancel {
+      background: #6c757d;
+      border: 2px solid #6c757d;
+      color: white;
+    }
+    #logoutConfirmModal .modal-footer .btn-cancel:hover {
+      background: #5a6268;
+      border-color: #5a6268;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+    }
+    #logoutConfirmModal .modal-footer .btn-confirm {
+      background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+      border: 2px solid #0d6efd;
+      color: white;
+    }
+    #logoutConfirmModal .modal-footer .btn-confirm:hover {
+      background: linear-gradient(135deg, #0b5ed7, #0a58ca);
+      border-color: #0a58ca;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(13, 110, 253, 0.4);
+    }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar super-nav navbar-expand-lg py-3">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-white" href="{% url 'dashboard' %}">
+        <i class="bi bi-shield-lock-fill me-2"></i>{{ kiosk_system_name }}
+      </a>
+      <form id="logoutForm" method="post" action="{% url 'admin_logout' %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="button" id="logoutBtn" class="btn btn-danger rounded-pill px-4">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="container-fluid px-4 py-5">
+    <section class="hero-card mb-4">
+      <div class="row align-items-center">
+        <div class="col-lg-8">
+          <p class="mb-2 text-uppercase fw-semibold" style="letter-spacing:0.2em;">Member Management</p>
+          <h1 class="fw-bold mb-2">Cooperative Members{% include 'admin_panel/partials/admin_role_badge.html' %}</h1>
+          <p class="mb-0 lead text-white-50">
+            Manage member accounts, balances, credit standing, and member types from this centralized console.
+          </p>
+        </div>
+        <div class="col-lg-4 text-end">
+          <a href="{% url 'dashboard' %}" class="btn btn-light rounded-pill px-4">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div class="d-flex gap-2 flex-wrap mb-4">
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-success rounded-pill px-4"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a>
+      <a href="{% url 'inventory_management' %}" class="btn btn-outline-success rounded-pill px-4"><i class="bi bi-box-seam me-1"></i> Inventory</a>
+      <a href="{% url 'member_management' %}" class="btn btn-success rounded-pill px-4 active"><i class="bi bi-people-fill me-1"></i> Members</a>
+      <a href="{% url 'transaction_history' %}" class="btn btn-outline-success rounded-pill px-4"><i class="bi bi-receipt me-1"></i> Transactions</a>
+      <a href="{% url 'process_refund' %}" class="btn btn-outline-success rounded-pill px-4"><i class="bi bi-arrow-counterclockwise me-1"></i> Refunds</a>
+      <a href="{% url 'kiosk_home' %}" class="btn btn-outline-success rounded-pill px-4"><i class="bi bi-cart3 me-1"></i> Buy Items</a>
+      <button type="button" class="btn btn-outline-success rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#refillBalanceModal">
+        <i class="bi bi-wallet2 me-1"></i> Refill Card Balance
+      </button>
+      <button type="button" class="btn btn-outline-success rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#generateReportModal">
+        <i class="bi bi-file-earmark-pdf me-1"></i> Generate Report
+      </button>
+    </div>
+
+    <section class="row g-4 mb-4">
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#1f7a3a;">
+              <i class="bi bi-people"></i>
+            </div>
+            <div>
+              <div class="stat-title">Total Members</div>
+              <h3 class="mb-0">{{ total_members }}</h3>
+              <small class="text-muted">All members</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#059669;">
+              <i class="bi bi-check-circle"></i>
+            </div>
+            <div>
+              <div class="stat-title">Active Members</div>
+              <h3 class="mb-0">{{ active_members }}</h3>
+              <small class="text-muted">Currently active</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#f97316;">
+              <i class="bi bi-credit-card-2-front"></i>
+            </div>
+            <div>
+              <div class="stat-title">Inactive Members</div>
+              <h3 class="mb-0">{{ inactive_members }}</h3>
+              <small class="text-muted">Currently inactive</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:#6366f1;">
+              <i class="bi bi-wallet2"></i>
+            </div>
+            <div>
+              <div class="stat-title">Total Balances</div>
+              <h3 class="mb-0">₱{{ total_balances|floatformat:2 }}</h3>
+              <small class="text-muted">Combined balances</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="row g-4">
+      <div class="col-12">
+        <div class="table-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">All Members</h5>
+            <div class="d-flex gap-2">
+              <div class="dropdown">
+                <button class="btn btn-outline-primary btn-sm rounded-pill dropdown-toggle" type="button" id="actionsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="bi bi-list-ul me-1"></i>Actions
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown">
+                  <li>
+                    <a class="dropdown-item" href="#" id="backupDataBtn" data-bs-toggle="modal" data-bs-target="#backupDataModal" title="Download backup of all member data">
+                      <i class="bi bi-download me-2 text-primary"></i>Backup Data
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item" href="#" id="restoreDataBtn" data-bs-toggle="modal" data-bs-target="#restoreDataModal" title="Restore deleted members from backup date">
+                      <i class="bi bi-arrow-counterclockwise me-2 text-warning"></i>Restore Members
+                    </a>
+                  </li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li>
+                    <a class="dropdown-item" href="#" id="addMemberBtn">
+                      <i class="bi bi-plus-circle me-2 text-success"></i>Add Member
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <form method="GET" action="{% url 'member_management' %}" id="memberSearchForm">
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0">
+                  <i class="bi bi-search"></i>
+                </span>
+                <input 
+                  type="text" 
+                  class="form-control border-start-0" 
+                  id="memberSearchInput" 
+                  name="search" 
+                  placeholder="Search by name, RFID, email, phone, member type, or role..." 
+                  value="{{ search_query }}"
+                  autocomplete="off"
+                >
+                {% if search_query %}
+                <a href="{% url 'member_management' %}" class="btn btn-outline-secondary" type="button" title="Clear search">
+                  <i class="bi bi-x-lg"></i>
+                </a>
+                {% endif %}
+                <button class="btn btn-success" type="submit">
+                  <i class="bi bi-search me-1"></i>Search
+                </button>
+              </div>
+              {% if search_query %}
+              <small class="text-muted mt-2 d-block">
+                <i class="bi bi-info-circle me-1"></i>
+                Showing results for "<strong>{{ search_query }}</strong>". 
+                <a href="{% url 'member_management' %}" class="text-decoration-none">Clear search</a>
+              </small>
+              {% endif %}
+            </form>
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Username</th>
+                  {% if is_admin %}<th>RFID Card</th>{% endif %}
+                  <th>Role</th>
+                  <th>Balance</th>
+                  <th>Status</th>
+                  <th>PIN</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for member in members %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ member.full_name }}</div>
+                    {% if member.email %}
+                    <small class="text-muted">{{ member.email }}</small>
+                    {% endif %}
+                    {% if member.phone %}
+                    <small class="text-muted d-block">{{ member.phone }}</small>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if member.user %}
+                    <span class="fw-semibold">{{ member.user.username }}</span>
+                    {% elif member.username %}
+                    <span class="fw-semibold">{{ member.username }}</span>
+                    {% else %}
+                    <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  {% if is_admin %}<td><code>{% if member.rfid_card_number %}{{ member.rfid_card_number }}{% else %}N/A{% endif %}</code></td>{% endif %}
+                  <td>
+                    <span class="badge-role role-{{ member.role }}">
+                      {{ member.get_role_display }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="balance-positive">₱{{ member.balance|floatformat:2 }}</span>
+                  </td>
+                  <td>
+                    {% if member.is_active %}
+                    <span class="badge bg-success">Active</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                    {% endif %}
+                    {% if member.user %}
+                    <span class="badge bg-info ms-1">Has Account</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if member.is_pin_locked %}
+                      <span class="badge bg-danger" title="Locked after 5 failed attempts">
+                        <i class="bi bi-lock-fill me-1"></i>Locked
+                      </span>
+                    {% elif member.pin_attempts > 0 %}
+                      <span class="badge bg-warning text-dark" title="{{ member.pin_attempts }} failed attempt(s)">
+                        {{ member.pin_attempts }}/5
+                      </span>
+                    {% else %}
+                      <span class="badge bg-light text-success border">
+                        <i class="bi bi-unlock-fill me-1"></i>OK
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary rounded-pill edit-member-btn"
+                        title="Edit Member"
+                        data-id="{{ member.id }}"
+                        data-first-name="{{ member.first_name|escapejs }}"
+                        data-last-name="{{ member.last_name|escapejs }}"
+                        data-email="{{ member.email|default_if_none:''|escapejs }}"
+                        data-phone="{{ member.phone|escapejs }}"
+                        data-rfid="{{ member.rfid_card_number|escapejs }}"
+                        data-role="{{ member.role }}"
+                        data-active="{{ member.is_active }}"
+                        data-user-id="{% if member.user %}{{ member.user.id }}{% endif %}"
+                        data-username="{{ member.username|default:''|escapejs }}"
+                        data-has-user="{% if member.user %}true{% else %}false{% endif %}"
+                        data-balance="{{ member.balance }}"
+                        data-pin-attempts="{{ member.pin_attempts }}"
+                        data-is-pin-locked="{{ member.is_pin_locked }}"
+                      >
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button 
+                        type="button" 
+                        class="btn btn-sm btn-outline-success rounded-pill quick-refill-btn" 
+                        data-member-id="{{ member.id }}"
+                        data-member-name="{{ member.full_name|escapejs }}"
+                        data-member-rfid="{{ member.rfid_card_number|escapejs }}"
+                        data-member-balance="{{ member.balance }}"
+                        title="Quick Refill"
+                      >
+                        <i class="bi bi-wallet2"></i>
+                      </button>
+                      {% if member.pin_attempts > 0 or member.is_pin_locked %}
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger rounded-pill reset-pin-btn"
+                        title="Reset PIN Attempts"
+                        data-member-id="{{ member.id }}"
+                        data-member-name="{{ member.full_name|escapejs }}"
+                        data-is-locked="{{ member.is_pin_locked|yesno:'true,false' }}"
+                        data-attempts="{{ member.pin_attempts }}"
+                      >
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                      </button>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="9" class="text-center text-muted py-4">
+                    <i class="bi bi-inbox me-2"></i>No members found. 
+                    <a href="#" onclick="event.preventDefault(); window.openAddMemberAdminModal();">Add your first member</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Member Modal (mirrors /admin/members/member/add/ fieldsets) -->
+  <div class="modal fade" id="addMemberAdminModal" tabindex="-1" aria-labelledby="addMemberAdminModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="addMemberAdminModalLabel">
+            <i class="bi bi-person-plus me-2"></i>Add Member
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="addMemberAdminAlert" style="display:none;"></div>
+          <form id="addMemberAdminForm" autocomplete="off">
+
+            <!-- Section 1: Identity -->
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Username</label>
+                <input type="text" class="form-control" id="adminAddUsername" placeholder="e.g. juan.delacruz" autocomplete="off">
+                <small class="text-muted">Auto-filled from name. You can change it.</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">RFID Card Number <span class="text-muted">(optional)</span></label>
+                <input type="text" class="form-control" id="adminAddRfid" placeholder="optional">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="adminAddFirstName" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="adminAddLastName" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" id="adminAddEmail" placeholder="optional">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone</label>
+                <input type="text" class="form-control" id="adminAddPhone" placeholder="optional">
+              </div>
+            </div>
+
+            <!-- Section 2: Role & Type -->
+            <div class="mt-3 mb-1">
+              <p class="fw-semibold text-secondary mb-2" style="font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;">Role &amp; Type</p>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Role</label>
+                <select class="form-select" id="adminAddRole">
+                  <option value="member">Member</option>
+                  {% if not restrict_member_role %}
+                  <option value="staff">Staff</option>
+                  <option value="cashier">Cashier</option>
+                  <option value="admin">Admin</option>
+                  {% endif %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Balance</label>
+                <div class="input-group">
+                  <span class="input-group-text">₱</span>
+                  <input type="number" class="form-control" id="adminAddBalance" value="0.00" min="0" step="0.01">
+                </div>
+              </div>
+              <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check mt-4">
+                  <input class="form-check-input" type="checkbox" id="adminAddIsActive" checked>
+                  <label class="form-check-label" for="adminAddIsActive">Active</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: Security -->
+            <div class="mt-3 mb-1">
+              <p class="fw-semibold text-secondary mb-2" style="font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;">Security</p>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">4-Digit PIN</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-lock-fill text-secondary"></i></span>
+                  <input type="password" class="form-control" id="adminAddPin" placeholder="Leave blank for no PIN" maxlength="4" inputmode="numeric" pattern="\d{4}">
+                  <button class="btn btn-outline-secondary" type="button" id="adminAddTogglePinBtn" tabindex="-1" title="Show/hide PIN">
+                    <i class="bi bi-eye" id="adminAddTogglePinIcon"></i>
+                  </button>
+                </div>
+                <small class="text-muted">Numbers only, exactly 4 digits. Leave blank to skip.</small>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">PIN Attempts</label>
+                <input type="number" class="form-control" id="adminAddPinAttempts" value="0" min="0">
+              </div>
+              <div class="col-md-3 d-flex align-items-center">
+                <div class="form-check mt-4">
+                  <input class="form-check-input" type="checkbox" id="adminAddIsPinLocked">
+                  <label class="form-check-label" for="adminAddIsPinLocked">PIN Locked</label>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="adminAddSaveMemberBtn">
+            <i class="bi bi-check-circle me-1"></i>Save Member
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Member Modal -->
+  <div class="modal fade" id="memberFormModal" tabindex="-1" aria-labelledby="memberFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="memberFormModalLabel">Edit Member</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="memberFormAlert" style="display:none;"></div>
+          <form id="memberForm">
+            {% csrf_token %}
+            <input type="hidden" id="memberIdInput" />
+
+            <!-- Section 1: Identity -->
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Username</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-person-fill text-secondary"></i></span>
+                  <input type="text" class="form-control" id="memberUsername" placeholder="e.g. juan.delacruz" autocomplete="off">
+                </div>
+                <small class="text-muted" id="memberUsernameHint">Auto-filled from name. You can change it.</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">RFID Card Number <span class="text-muted">(optional)</span></label>
+                <input type="text" class="form-control" id="memberRfid" placeholder="optional">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="memberFirstName" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="memberLastName" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" id="memberEmail" placeholder="optional">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone</label>
+                <input type="text" class="form-control" id="memberPhone" placeholder="optional">
+              </div>
+            </div>
+
+            <!-- Section 2: Role & Type -->
+            <div class="mt-3 mb-1">
+              <p class="fw-semibold text-secondary mb-2" style="font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;">Role &amp; Type</p>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Role</label>
+                <select class="form-select" id="memberRole">
+                  <option value="member">Member</option>
+                  {% if not restrict_member_role %}
+                  <option value="staff">Staff</option>
+                  <option value="cashier">Cashier</option>
+                  <option value="admin">Admin</option>
+                  {% endif %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Balance</label>
+                <div class="input-group">
+                  <span class="input-group-text">₱</span>
+                  <input type="number" class="form-control" id="memberBalance" value="0.00" min="0" step="0.01">
+                </div>
+              </div>
+              <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check mt-4">
+                  <input class="form-check-input" type="checkbox" id="memberIsActive" checked>
+                  <label class="form-check-label" for="memberIsActive">Active</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: Security -->
+            <div class="mt-3 mb-1">
+              <p class="fw-semibold text-secondary mb-2" style="font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;">Security</p>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Old PIN</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-lock-fill text-secondary"></i></span>
+                  <input type="password" class="form-control" id="memberOldPin" placeholder="Required when changing PIN" maxlength="4" inputmode="numeric" pattern="\d{4}">
+                  <button class="btn btn-outline-secondary" type="button" id="togglePinVisibilityBtn" tabindex="-1" title="Show/hide PIN">
+                    <i class="bi bi-eye" id="togglePinIcon"></i>
+                  </button>
+                </div>
+                <small class="text-muted">Enter current PIN before setting a new one.</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">New PIN</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white"><i class="bi bi-shield-lock-fill text-secondary"></i></span>
+                  <input type="password" class="form-control" id="memberNewPin" placeholder="Leave blank to keep current PIN" maxlength="4" inputmode="numeric" pattern="\d{4}">
+                </div>
+                <small class="text-muted">Numbers only, exactly 4 digits.</small>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">PIN Attempts</label>
+                <input type="number" class="form-control" id="memberPinAttempts" value="0" min="0">
+              </div>
+              <div class="col-md-3 d-flex align-items-center">
+                <div class="form-check mt-4">
+                  <input class="form-check-input" type="checkbox" id="memberIsPinLocked">
+                  <label class="form-check-label" for="memberIsPinLocked">PIN Locked</label>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="saveMemberBtn">
+            <i class="bi bi-check-circle me-1"></i>Save Member
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Authorization PIN Modal -->
+  <div class="modal fade" id="editPinModal" tabindex="-1" aria-labelledby="editPinModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="editPinModalLabel">
+            <i class="bi bi-shield-lock me-2"></i>Authorize Edit
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Enter a 4-digit Admin/User PIN to proceed with editing this member.</p>
+          <div id="editPinAlert" class="alert alert-danger" style="display:none;"></div>
+          <label for="editAuthorizerPinInput" class="form-label">4-digit PIN</label>
+          <input
+            type="password"
+            class="form-control"
+            id="editAuthorizerPinInput"
+            maxlength="4"
+            inputmode="numeric"
+            pattern="\d{4}"
+            placeholder="••••"
+            autocomplete="off"
+          >
+          <small class="text-muted">Numbers only, exactly 4 digits.</small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirmEditPinBtn">
+            <i class="bi bi-check-circle me-1"></i>Continue
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member Type Modal -->
+  {% include 'admin_panel/partials/refill_balance_modal.html' %}
+
+  <!-- Backup Data Modal -->
+  <div class="modal fade" id="backupDataModal" tabindex="-1" aria-labelledby="backupDataModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="backupDataModalLabel">
+            <i class="bi bi-download me-2"></i>Backup Member Data
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="backupDataForm">
+            <div class="mb-3">
+              <label for="backupDate" class="form-label">Backup Date</label>
+              <input type="date" class="form-control" id="backupDate" required>
+              <small class="text-muted">Select the date to use in the backup filename (defaults to today if not specified)</small>
+            </div>
+            <div class="alert alert-info mb-0">
+              <i class="bi bi-info-circle me-2"></i>
+              <strong>Note:</strong> The backup will include all member data. The filename will include the selected date.
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="downloadBackupBtn">
+            <i class="bi bi-download me-1"></i>Download Backup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore Members Modal -->
+  <div class="modal fade" id="restoreDataModal" tabindex="-1" aria-labelledby="restoreDataModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-dark">
+          <h5 class="modal-title" id="restoreDataModalLabel">
+            <i class="bi bi-arrow-counterclockwise me-2"></i>Restore Deleted Members
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="restoreDataForm">
+            <div class="mb-3">
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="restoreAllCheckbox">
+                <label class="form-check-label" for="restoreAllCheckbox">
+                  <strong>Restore all inactive members</strong> (ignore date filter)
+                </label>
+              </div>
+              <label for="restoreDate" class="form-label">Backup Date</label>
+              <input type="date" class="form-control" id="restoreDate">
+              <small class="text-muted">Select the backup date to restore deleted/inactive members from, or check "Restore all" above</small>
+            </div>
+            <div class="alert alert-warning mb-0">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              <strong>Warning:</strong> This will reactivate inactive/deleted members. This action cannot be undone easily.
+            </div>
+            <div id="restoreAlert" style="display: none;" class="mt-3"></div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-warning" id="confirmRestoreBtn">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Restore Members
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ── Add Member (mirrors /admin/members/member/add/ fieldsets) ───────────────
+    (function() {
+      const addMemberAdminModalEl = document.getElementById('addMemberAdminModal');
+      const adminAddAlert         = document.getElementById('addMemberAdminAlert');
+      const adminAddSaveBtn       = document.getElementById('adminAddSaveMemberBtn');
+      const adminAddUsername      = document.getElementById('adminAddUsername');
+      const adminAddRfid          = document.getElementById('adminAddRfid');
+      const adminAddFirstName     = document.getElementById('adminAddFirstName');
+      const adminAddLastName      = document.getElementById('adminAddLastName');
+      const adminAddEmail         = document.getElementById('adminAddEmail');
+      const adminAddPhone         = document.getElementById('adminAddPhone');
+      const adminAddRole          = document.getElementById('adminAddRole');
+      const adminAddBalance       = document.getElementById('adminAddBalance');
+      const adminAddIsActive      = document.getElementById('adminAddIsActive');
+      const adminAddPin           = document.getElementById('adminAddPin');
+      const adminAddTogglePinBtn  = document.getElementById('adminAddTogglePinBtn');
+      const adminAddTogglePinIcon = document.getElementById('adminAddTogglePinIcon');
+      const adminAddPinAttempts   = document.getElementById('adminAddPinAttempts');
+      const adminAddIsPinLocked   = document.getElementById('adminAddIsPinLocked');
+
+      function getCsrf() {
+        const el = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (el) return el.value;
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+      }
+
+      function showAddAlert(msg, type) {
+        adminAddAlert.className = 'alert alert-' + (type || 'danger');
+        adminAddAlert.innerHTML = msg;
+        adminAddAlert.style.display = 'block';
+      }
+
+      function hideAddAlert() {
+        adminAddAlert.style.display = 'none';
+      }
+
+      // Auto-generate username from first + last name
+      let usernameManual = false;
+
+      function genUsername(first, last) {
+        const clean = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const f = clean(first), l = clean(last);
+        return (f && l) ? f + '.' + l : (f || l);
+      }
+
+      function autoFillUsername() {
+        if (usernameManual) return;
+        const gen = genUsername(
+          adminAddFirstName ? adminAddFirstName.value : '',
+          adminAddLastName  ? adminAddLastName.value  : ''
+        );
+        if (gen && adminAddUsername) adminAddUsername.value = gen;
+      }
+
+      if (adminAddFirstName) adminAddFirstName.addEventListener('input', autoFillUsername);
+      if (adminAddLastName)  adminAddLastName.addEventListener('input', autoFillUsername);
+      if (adminAddUsername) {
+        adminAddUsername.addEventListener('input', function() {
+          usernameManual = this.value.length > 0;
+        });
+      }
+
+      if (adminAddTogglePinBtn && adminAddPin) {
+        adminAddTogglePinBtn.addEventListener('click', function() {
+          const hide = adminAddPin.type === 'password';
+          adminAddPin.type = hide ? 'text' : 'password';
+          adminAddTogglePinIcon.className = hide ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+      }
+
+      // Reset form on every modal open
+      if (addMemberAdminModalEl) {
+        addMemberAdminModalEl.addEventListener('show.bs.modal', function() {
+          document.getElementById('addMemberAdminForm').reset();
+          hideAddAlert();
+          usernameManual = false;
+          if (adminAddBalance) adminAddBalance.value = '0.00';
+          if (adminAddPinAttempts) adminAddPinAttempts.value = '0';
+          if (adminAddPin) adminAddPin.type = 'password';
+          if (adminAddTogglePinIcon) adminAddTogglePinIcon.className = 'bi bi-eye';
+          if (adminAddSaveBtn) {
+            adminAddSaveBtn.disabled = false;
+            adminAddSaveBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Member';
+          }
+        });
+      }
+
+      async function submitAdminAddMember() {
+        hideAddAlert();
+
+        const firstName = adminAddFirstName ? adminAddFirstName.value.trim() : '';
+        const lastName  = adminAddLastName  ? adminAddLastName.value.trim()  : '';
+
+        if (!firstName || !lastName) {
+          showAddAlert('First name and last name are required.', 'warning');
+          return;
+        }
+
+        const pin = adminAddPin ? adminAddPin.value.trim() : '';
+        if (pin && !/^\d{4}$/.test(pin)) {
+          showAddAlert('PIN must be exactly 4 digits (numbers only).', 'warning');
+          return;
+        }
+
+        adminAddSaveBtn.disabled = true;
+        adminAddSaveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+        try {
+          const payload = {
+            first_name: firstName,
+            last_name: lastName,
+            username: adminAddUsername ? adminAddUsername.value.trim() : '',
+            rfid: adminAddRfid ? adminAddRfid.value.trim() : '',
+            email: adminAddEmail ? adminAddEmail.value.trim() : '',
+            phone: adminAddPhone ? adminAddPhone.value.trim() : '',
+            role: adminAddRole ? adminAddRole.value : 'member',
+            balance: adminAddBalance ? (adminAddBalance.value || '0.00') : '0.00',
+            pin_attempts: adminAddPinAttempts ? (parseInt(adminAddPinAttempts.value, 10) || 0) : 0,
+            is_active: adminAddIsActive ? adminAddIsActive.checked : true,
+            is_pin_locked: adminAddIsPinLocked ? adminAddIsPinLocked.checked : false,
+          };
+
+          if (pin) payload.pin = pin;
+
+          const response = await fetch('/api/members/create/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCsrf(),
+            },
+            body: JSON.stringify(payload),
+            credentials: 'same-origin',
+          });
+
+          const data = await response.json();
+          if (data.success) {
+            showAddAlert('<i class="bi bi-check-circle me-1"></i> Member added successfully!', 'success');
+            setTimeout(function() { window.location.reload(); }, 900);
+            return;
+          }
+
+          showAddAlert(data.error || 'Failed to add member. Please check the form and try again.', 'danger');
+        } catch (err) {
+          showAddAlert('Server error while saving member. Please try again.', 'danger');
+        } finally {
+          adminAddSaveBtn.disabled = false;
+          adminAddSaveBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Member';
+        }
+      }
+
+      if (adminAddSaveBtn) {
+        adminAddSaveBtn.addEventListener('click', submitAdminAddMember);
+      }
+
+      // Expose so the addMemberBtn handler can open this modal
+      window.openAddMemberAdminModal = function() {
+        if (addMemberAdminModalEl) {
+          var modal = new bootstrap.Modal(addMemberAdminModalEl);
+          modal.show();
+        }
+      };
+    })();
+
+    // Member Search Functionality
+    (function() {
+      const memberSearchInput = document.getElementById('memberSearchInput');
+      const memberSearchForm = document.getElementById('memberSearchForm');
+      let searchTimeout = null;
+
+      if (memberSearchInput && memberSearchForm) {
+        // Auto-submit search on input with debouncing (after 500ms of no typing)
+        memberSearchInput.addEventListener('input', function(e) {
+          clearTimeout(searchTimeout);
+          const query = e.target.value.trim();
+          
+          // If query is empty, submit immediately to clear search
+          if (query === '') {
+            memberSearchForm.submit();
+            return;
+          }
+          
+          // Debounce: submit after 500ms of no typing
+          searchTimeout = setTimeout(() => {
+            memberSearchForm.submit();
+          }, 500);
+        });
+
+        // Also allow Enter key to submit immediately
+        memberSearchInput.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            clearTimeout(searchTimeout);
+            e.preventDefault();
+            memberSearchForm.submit();
+          }
+        });
+
+        // Focus search input on page load if it's empty
+        if (!memberSearchInput.value) {
+          // Don't auto-focus as it might be annoying, but we could enable it
+          // memberSearchInput.focus();
+        }
+      }
+    })();
+
+    // Member Management & Refill Functionality
+    (function() {
+      function getCsrfToken() {
+        const token = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+        if (token) return token;
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+          const [key, value] = cookie.trim().split('=');
+          if (key === name) return value;
+        }
+        return '';
+      }
+      const csrftoken = getCsrfToken();
+
+      // Refill modal elements
+      const submitRefillBtn = document.getElementById('submitRefillBtn');
+      const refillCancelBtn = document.getElementById('refillCancelBtn');
+      const refillDoneBtn = document.getElementById('refillDoneBtn');
+      const refillAlert = document.getElementById('refillAlert');
+      const refillBalanceModal = document.getElementById('refillBalanceModal');
+      const refillBalanceForm = document.getElementById('refillBalanceForm');
+      const refillSuccessSummary = document.getElementById('refillSuccessSummary');
+      const refillMemberSearch = document.getElementById('memberSearch');
+      const memberSearchResults = document.getElementById('memberSearchResults');
+      const memberResultsList = document.getElementById('memberResultsList');
+      const selectedMemberInfo = document.getElementById('selectedMemberInfo');
+      const selectedMemberName = document.getElementById('selectedMemberName');
+      const selectedMemberRfid = document.getElementById('selectedMemberRfid');
+      const selectedMemberBalance = document.getElementById('selectedMemberBalance');
+      const selectedMemberId = document.getElementById('selectedMemberId');
+      const refillAmount = document.getElementById('refillAmount');
+      const searchMemberBtn = document.getElementById('searchMemberBtn');
+      const clearSelectedMemberBtn = document.getElementById('clearSelectedMemberBtn');
+      let selectedMember = null;
+      let refillSearchTimeout = null;
+      // PIN box logic
+      const pinBoxes = Array.from(document.querySelectorAll('#refillPinBoxes .pin-box'));
+      const refillAdminPinHidden = document.getElementById('refillAdminPin');
+      function getPinValue() { return pinBoxes.map(b => b.value).join(''); }
+      function clearPinBoxes() { pinBoxes.forEach(b => { b.value = ''; b.style.borderColor = '#dee2e6'; }); if (refillAdminPinHidden) refillAdminPinHidden.value = ''; }
+      pinBoxes.forEach((box, idx) => {
+        box.addEventListener('input', e => {
+          box.value = box.value.replace(/[^0-9]/g, '').slice(-1);
+          box.style.borderColor = box.value ? '#0d6efd' : '#dee2e6';
+          if (refillAdminPinHidden) refillAdminPinHidden.value = getPinValue();
+          if (box.value && idx < pinBoxes.length - 1) pinBoxes[idx + 1].focus();
+          updateSubmitButton();
+        });
+        box.addEventListener('keydown', e => {
+          if (e.key === 'Backspace' && !box.value && idx > 0) { pinBoxes[idx - 1].focus(); pinBoxes[idx - 1].value = ''; pinBoxes[idx - 1].style.borderColor = '#dee2e6'; if (refillAdminPinHidden) refillAdminPinHidden.value = getPinValue(); updateSubmitButton(); }
+          if (e.key === 'ArrowLeft' && idx > 0) pinBoxes[idx - 1].focus();
+          if (e.key === 'ArrowRight' && idx < pinBoxes.length - 1) pinBoxes[idx + 1].focus();
+        });
+        box.addEventListener('paste', e => {
+          e.preventDefault();
+          const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 4);
+          pasted.split('').forEach((ch, i) => { if (pinBoxes[i]) { pinBoxes[i].value = ch; pinBoxes[i].style.borderColor = '#0d6efd'; } });
+          if (refillAdminPinHidden) refillAdminPinHidden.value = getPinValue();
+          const next = pinBoxes[Math.min(pasted.length, pinBoxes.length - 1)]; if (next) next.focus();
+          updateSubmitButton();
+        });
+      });
+      const memberFormModal = document.getElementById('memberFormModal');
+      const memberForm = document.getElementById('memberForm');
+      const saveMemberBtn = document.getElementById('saveMemberBtn');
+      const memberFormAlert = document.getElementById('memberFormAlert');
+      const memberModalTitle = document.getElementById('memberFormModalLabel');
+      const memberIdInput = document.getElementById('memberIdInput');
+      const memberUsername = document.getElementById('memberUsername');
+      const memberRfid = document.getElementById('memberRfid');
+      const memberFirstName = document.getElementById('memberFirstName');
+      const memberLastName = document.getElementById('memberLastName');
+      const memberEmail = document.getElementById('memberEmail');
+      const memberPhone = document.getElementById('memberPhone');
+      const memberRole = document.getElementById('memberRole');
+      const memberBalance = document.getElementById('memberBalance');
+      const memberIsActive = document.getElementById('memberIsActive');
+      const memberOldPin = document.getElementById('memberOldPin');
+      const memberNewPin = document.getElementById('memberNewPin');
+      const togglePinVisibilityBtn = document.getElementById('togglePinVisibilityBtn');
+      const togglePinIcon = document.getElementById('togglePinIcon');
+      const memberPinAttempts = document.getElementById('memberPinAttempts');
+      const memberIsPinLocked = document.getElementById('memberIsPinLocked');
+      const addMemberBtn = document.getElementById('addMemberBtn');
+      const editPinModal = document.getElementById('editPinModal');
+      const editPinInput = document.getElementById('editAuthorizerPinInput');
+      const editPinAlert = document.getElementById('editPinAlert');
+      const confirmEditPinBtn = document.getElementById('confirmEditPinBtn');
+      let editAuthorizerPin = '';
+      let pendingEditData = null;
+
+      // Toggle PIN visibility
+      if (togglePinVisibilityBtn && memberOldPin && togglePinIcon) {
+        togglePinVisibilityBtn.addEventListener('click', function () {
+          const isHidden = memberOldPin.type === 'password';
+          memberOldPin.type = isHidden ? 'text' : 'password';
+          if (memberNewPin) memberNewPin.type = isHidden ? 'text' : 'password';
+          togglePinIcon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+      }
+
+      // Auto-generate username from first + last name (edit mode: only when field is empty)
+      let editUsernameManual = false;
+
+      function genEditUsername(first, last) {
+        const clean = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const f = clean(first), l = clean(last);
+        return (f && l) ? f + '.' + l : (f || l);
+      }
+
+      function autoFillEditUsername() {
+        // In edit mode, only auto-fill when the username field is still empty
+        if (editUsernameManual) return;
+        if (memberIdInput && memberIdInput.value && memberUsername && memberUsername.value) return;
+        const gen = genEditUsername(
+          memberFirstName ? memberFirstName.value : '',
+          memberLastName  ? memberLastName.value  : ''
+        );
+        if (gen && memberUsername && !memberUsername.value) memberUsername.value = gen;
+      }
+
+      if (memberFirstName) memberFirstName.addEventListener('input', autoFillEditUsername);
+      if (memberLastName)  memberLastName.addEventListener('input', autoFillEditUsername);
+      if (memberUsername) {
+        memberUsername.addEventListener('input', function() {
+          editUsernameManual = this.value.length > 0;
+        });
+      }
+
+      function showAlert(message, type = 'success') {
+        refillAlert.className = `alert alert-${type} alert-dismissible fade show`;
+        refillAlert.innerHTML = `
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        refillAlert.style.display = 'block';
+        setTimeout(() => {
+          refillAlert.style.display = 'none';
+        }, 5000);
+      }
+
+      function showInlineAlert(target, message, type = 'success') {
+        if (!target) return;
+        target.className = `alert alert-${type} alert-dismissible fade show`;
+        target.innerHTML = `
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        target.style.display = 'block';
+        setTimeout(() => {
+          target.style.display = 'none';
+        }, 5000);
+      }
+
+      function openMemberModal(mode = 'add', data = {}) {
+        memberForm.reset();
+        memberFormAlert.style.display = 'none';
+        if (mode !== 'edit') editAuthorizerPin = '';
+        memberIdInput.value = mode === 'edit' ? data.id || '' : '';
+        memberModalTitle.textContent = mode === 'edit' ? 'Edit Member' : 'Add Member';
+        editUsernameManual = false;
+
+        // Identity
+        if (memberUsername) { memberUsername.value = data.username || ''; }
+        if (memberRfid)     { memberRfid.value     = data.rfid      || ''; }
+        memberFirstName.value = data.first_name || '';
+        memberLastName.value  = data.last_name  || '';
+        memberEmail.value     = data.email      || '';
+        memberPhone.value     = data.phone      || '';
+
+        // Role & Type
+        {% if restrict_member_role %}
+        memberRole.value = (data.role && data.role !== 'member') ? data.role : 'member';
+        memberRole.disabled = true;
+        {% else %}
+        memberRole.value = data.role || 'member';
+        memberRole.disabled = false;
+        {% endif %}
+
+        if (memberBalance) memberBalance.value = data.balance !== undefined ? data.balance : '0.00';
+        memberIsActive.checked = data.is_active !== undefined
+          ? (data.is_active === true || data.is_active === 'True' || data.is_active === 'true' || data.is_active === '1')
+          : true;
+
+        // Security
+        if (memberOldPin) {
+          memberOldPin.value = '';
+          memberOldPin.type = 'password';
+        }
+        if (memberNewPin) {
+          memberNewPin.value = '';
+          memberNewPin.type = 'password';
+        }
+        if (togglePinIcon) togglePinIcon.className = 'bi bi-eye';
+        if (memberPinAttempts) memberPinAttempts.value = data.pin_attempts !== undefined ? data.pin_attempts : '0';
+        if (memberIsPinLocked) memberIsPinLocked.checked = (data.is_pin_locked === true || data.is_pin_locked === 'True' || data.is_pin_locked === 'true');
+
+        const modal = new bootstrap.Modal(memberFormModal);
+        modal.show();
+      }
+
+      function requestEditAuthorization(data) {
+        pendingEditData = data;
+        editAuthorizerPin = '';
+        if (editPinInput) editPinInput.value = '';
+        if (editPinAlert) editPinAlert.style.display = 'none';
+        if (!editPinModal) return;
+        const modal = bootstrap.Modal.getOrCreateInstance(editPinModal);
+        modal.show();
+      }
+
+      if (editPinModal) {
+        editPinModal.addEventListener('shown.bs.modal', function() {
+          if (editPinInput) editPinInput.focus();
+        });
+      }
+
+      if (confirmEditPinBtn) {
+        confirmEditPinBtn.addEventListener('click', function() {
+          const cleanPin = (editPinInput ? editPinInput.value : '').trim();
+          if (!/^\d{4}$/.test(cleanPin)) {
+            if (editPinAlert) {
+              editPinAlert.className = 'alert alert-danger';
+              editPinAlert.textContent = 'A valid 4-digit PIN is required.';
+              editPinAlert.style.display = 'block';
+            }
+            return;
+          }
+          editAuthorizerPin = cleanPin;
+          bootstrap.Modal.getOrCreateInstance(editPinModal).hide();
+          if (pendingEditData) {
+            openMemberModal('edit', pendingEditData);
+          }
+        });
+      }
+
+      if (editPinInput) {
+        editPinInput.addEventListener('input', function() {
+          this.value = this.value.replace(/\D/g, '').slice(0, 4);
+          if (editPinAlert) editPinAlert.style.display = 'none';
+        });
+        editPinInput.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (confirmEditPinBtn) confirmEditPinBtn.click();
+          }
+        });
+      }
+
+      function submitMemberForm() {
+        const firstName = memberFirstName.value.trim();
+        const lastName  = memberLastName.value.trim();
+
+        if (!firstName || !lastName) {
+          showInlineAlert(memberFormAlert, 'First and last name are required', 'warning');
+          return;
+        }
+
+        const oldPin = memberOldPin ? memberOldPin.value.trim() : '';
+        const newPin = memberNewPin ? memberNewPin.value.trim() : '';
+
+        if (oldPin && !/^\d{4}$/.test(oldPin)) {
+          showInlineAlert(memberFormAlert, 'Old PIN must be exactly 4 digits (numbers only)', 'warning');
+          return;
+        }
+        if (newPin && !/^\d{4}$/.test(newPin)) {
+          showInlineAlert(memberFormAlert, 'New PIN must be exactly 4 digits (numbers only)', 'warning');
+          return;
+        }
+        if (newPin && !oldPin) {
+          showInlineAlert(memberFormAlert, 'Please enter the old PIN before setting a new PIN.', 'warning');
+          return;
+        }
+
+        const payload = {
+          first_name:    firstName,
+          last_name:     lastName,
+          username:      memberUsername      ? memberUsername.value.trim()  : '',
+          rfid:          memberRfid          ? memberRfid.value.trim()       : '',
+          email:         memberEmail         ? memberEmail.value.trim()      : '',
+          phone:         memberPhone         ? memberPhone.value.trim()      : '',
+          role:          memberRole          ? memberRole.value              : 'member',
+          balance:       memberBalance       ? memberBalance.value           : '0.00',
+          is_active:     memberIsActive      ? memberIsActive.checked        : true,
+          pin_attempts:  memberPinAttempts   ? parseInt(memberPinAttempts.value, 10) || 0 : 0,
+          is_pin_locked: memberIsPinLocked   ? memberIsPinLocked.checked     : false,
+        };
+
+        if (oldPin) payload.old_pin = oldPin;
+        if (newPin) payload.new_pin = newPin;
+
+        const memberId = memberIdInput.value;
+        const url = memberId ? '/api/members/update/' : '/api/members/create/';
+        if (memberId) {
+          payload.member_id = memberId;
+          payload.authorizer_pin = editAuthorizerPin;
+        }
+
+        saveMemberBtn.disabled = true;
+        saveMemberBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+        fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+          },
+          body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            showInlineAlert(memberFormAlert, data.message || 'Saved successfully', 'success');
+            setTimeout(() => window.location.reload(), 800);
+          } else {
+            showInlineAlert(memberFormAlert, data.error || 'Unable to save member', 'danger');
+            saveMemberBtn.disabled = false;
+            saveMemberBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Member';
+          }
+        })
+        .catch(() => {
+          showInlineAlert(memberFormAlert, 'Server error while saving member', 'danger');
+          saveMemberBtn.disabled = false;
+          saveMemberBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Member';
+        });
+      }
+
+      if (addMemberBtn) {
+        addMemberBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          // Close the dropdown menu if it's open
+          const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('actionsDropdown'));
+          if (dropdown) {
+            dropdown.hide();
+          }
+          // Small delay to allow dropdown to close before opening modal
+          setTimeout(() => {
+            window.openAddMemberAdminModal();
+          }, 100);
+        });
+      }
+
+      document.querySelectorAll('.edit-member-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          requestEditAuthorization({
+            id:             btn.dataset.id,
+            username:       btn.dataset.username       || '',
+            rfid:           btn.dataset.rfid           || '',
+            first_name:     btn.dataset.firstName      || '',
+            last_name:      btn.dataset.lastName       || '',
+            email:          btn.dataset.email          || '',
+            phone:          btn.dataset.phone          || '',
+            role:           btn.dataset.role           || 'member',
+            balance:        btn.dataset.balance        || '0.00',
+            is_active:      btn.dataset.active,
+            pin_attempts:   btn.dataset.pinAttempts    || '0',
+            is_pin_locked:  btn.dataset.isPinLocked    || 'False',
+          });
+        });
+      });
+
+      if (saveMemberBtn) {
+        saveMemberBtn.addEventListener('click', submitMemberForm);
+      }
+
+      function searchRefillMembers(query) {
+        if (!query || query.length < 2) {
+          if (memberSearchResults) memberSearchResults.style.display = 'none';
+          return;
+        }
+        // Show loading
+        if (memberResultsList) memberResultsList.innerHTML = '<div class="list-group-item text-muted text-center"><span class="spinner-border spinner-border-sm me-1"></span>Searching…</div>';
+        if (memberSearchResults) memberSearchResults.style.display = 'block';
+
+        fetch(`/api/search-members/?q=${encodeURIComponent(query)}`, {
+          method: 'GET',
+          headers: { 'X-CSRFToken': csrftoken }
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (!memberResultsList) return;
+          if (data.success && data.members && data.members.length > 0) {
+            memberResultsList.innerHTML = '';
+            data.members.forEach(member => {
+              const item = document.createElement('a');
+              item.href = '#';
+              item.className = 'list-group-item list-group-item-action';
+              item.innerHTML = `
+                <div class="d-flex w-100 justify-content-between align-items-start gap-2 flex-wrap">
+                  <div style="min-width:0;">
+                    <div class="fw-semibold small" style="word-break:break-word;">${member.name}</div>
+                    <div style="font-size:0.75rem;color:#6c757d;word-break:break-all;">
+                      RFID: ${member.rfid || 'N/A'}${member.email ? ' &nbsp;|&nbsp; ' + member.email : ''}
+                    </div>
+                  </div>
+                  <span class="text-success fw-bold small text-nowrap">₱${parseFloat(member.current_balance).toFixed(2)}</span>
+                </div>`;
+              item.addEventListener('click', (e) => {
+                e.preventDefault();
+                selectRefillMember(member);
+              });
+              memberResultsList.appendChild(item);
+            });
+            if (memberSearchResults) memberSearchResults.style.display = 'block';
+          } else {
+            memberResultsList.innerHTML = '<div class="list-group-item text-muted text-center">No members found</div>';
+            if (memberSearchResults) memberSearchResults.style.display = 'block';
+          }
+        })
+        .catch(err => {
+          console.error('Search error:', err);
+          showAlert('Error searching members. Please try again.', 'danger');
+        });
+      }
+
+      function selectRefillMember(member) {
+        selectedMember = member;
+        if (selectedMemberName) selectedMemberName.textContent = member.name;
+        if (selectedMemberRfid) selectedMemberRfid.textContent = member.rfid || 'N/A';
+        if (selectedMemberBalance) selectedMemberBalance.textContent = `₱${parseFloat(member.current_balance).toFixed(2)}`;
+        if (selectedMemberId) selectedMemberId.value = member.id;
+        if (selectedMemberInfo) selectedMemberInfo.style.display = 'block';
+        if (memberSearchResults) memberSearchResults.style.display = 'none';
+        if (refillMemberSearch) refillMemberSearch.value = member.name;
+        updateSubmitButton();
+      }
+
+      function updateSubmitButton() {
+        if (submitRefillBtn) {
+          submitRefillBtn.disabled = !(selectedMember && refillAmount && refillAmount.value && parseFloat(refillAmount.value) > 0 && getPinValue().length === 4);
+        }
+      }
+
+      function resetRefillForm() {
+        if (refillMemberSearch) refillMemberSearch.value = '';
+        if (refillAmount) refillAmount.value = '';
+        const notesEl = document.getElementById('refillNotes');
+        if (notesEl) notesEl.value = '';
+        clearPinBoxes();
+        selectedMember = null;
+        if (selectedMemberInfo) selectedMemberInfo.style.display = 'none';
+        if (memberSearchResults) memberSearchResults.style.display = 'none';
+        if (refillAlert) refillAlert.style.display = 'none';
+        if (refillBalanceForm) refillBalanceForm.style.display = 'block';
+        if (refillSuccessSummary) refillSuccessSummary.style.display = 'none';
+        if (submitRefillBtn) { submitRefillBtn.disabled = true; submitRefillBtn.style.display = ''; submitRefillBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Refill Balance'; }
+        if (refillCancelBtn) { refillCancelBtn.style.display = ''; refillCancelBtn.disabled = false; }
+        if (refillDoneBtn) refillDoneBtn.style.display = 'none';
+      }
+
+      // Quick refill function (called from per-row buttons)
+      window.quickRefill = function(memberId, memberName, memberRfid, currentBalance) {
+        selectedMember = { id: memberId, name: memberName, rfid: memberRfid, current_balance: String(currentBalance) };
+        if (selectedMemberName) selectedMemberName.textContent = memberName;
+        if (selectedMemberRfid) selectedMemberRfid.textContent = memberRfid || 'N/A';
+        if (selectedMemberBalance) selectedMemberBalance.textContent = `₱${parseFloat(currentBalance).toFixed(2)}`;
+        if (selectedMemberId) selectedMemberId.value = memberId;
+        if (selectedMemberInfo) selectedMemberInfo.style.display = 'block';
+        if (refillMemberSearch) refillMemberSearch.value = memberName;
+        if (memberSearchResults) memberSearchResults.style.display = 'none';
+        updateSubmitButton();
+        bootstrap.Modal.getOrCreateInstance(refillBalanceModal).show();
+      };
+
+      // Quick-refill buttons in the member list rows
+      document.querySelectorAll('.quick-refill-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          window.quickRefill(
+            this.dataset.memberId,
+            this.dataset.memberName,
+            this.dataset.memberRfid,
+            parseFloat(this.dataset.memberBalance)
+          );
+        });
+      });
+
+      // Clear selected member (×) button
+      if (clearSelectedMemberBtn) {
+        clearSelectedMemberBtn.addEventListener('click', () => {
+          selectedMember = null;
+          if (selectedMemberInfo) selectedMemberInfo.style.display = 'none';
+          if (refillMemberSearch) { refillMemberSearch.value = ''; refillMemberSearch.focus(); }
+          if (memberSearchResults) memberSearchResults.style.display = 'none';
+          updateSubmitButton();
+        });
+      }
+
+      // Search on input with debounce
+      if (refillMemberSearch) {
+        refillMemberSearch.addEventListener('input', (e) => {
+          clearTimeout(refillSearchTimeout);
+          const query = e.target.value.trim();
+          if (query.length >= 2) {
+            refillSearchTimeout = setTimeout(() => searchRefillMembers(query), 300);
+          } else {
+            if (memberSearchResults) memberSearchResults.style.display = 'none';
+            selectedMember = null;
+            if (selectedMemberInfo) selectedMemberInfo.style.display = 'none';
+            updateSubmitButton();
+          }
+        });
+      }
+
+      if (searchMemberBtn) {
+        searchMemberBtn.addEventListener('click', () => {
+          const query = refillMemberSearch ? refillMemberSearch.value.trim() : '';
+          if (query.length >= 2) searchRefillMembers(query);
+        });
+      }
+
+      if (refillAmount) {
+        refillAmount.addEventListener('input', updateSubmitButton);
+      }
+
+      // Handle form submission
+      if (submitRefillBtn) {
+        submitRefillBtn.addEventListener('click', () => {
+          if (!selectedMember || !refillAmount || !refillAmount.value) {
+            showAlert('Please select a member and enter an amount.', 'warning');
+            return;
+          }
+          const amount = parseFloat(refillAmount.value);
+          if (isNaN(amount) || amount <= 0) {
+            showAlert('Please enter a valid amount greater than zero.', 'warning');
+            return;
+          }
+          const adminPwd = getPinValue();
+          if (adminPwd.length !== 4) {
+            showAlert('Please enter the full 4-digit Admin PIN.', 'warning');
+            if (pinBoxes[0]) pinBoxes[0].focus();
+            return;
+          }
+
+          submitRefillBtn.disabled = true;
+          submitRefillBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Verifying & Processing...';
+          if (refillCancelBtn) refillCancelBtn.disabled = true;
+
+          fetch('/api/refill-balance/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+            body: JSON.stringify({
+              member_id: selectedMember.id,
+              amount: amount,
+              notes: (document.getElementById('refillNotes') || {}).value || '',
+              admin_pin: adminPwd
+            })
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (refillCancelBtn) refillCancelBtn.disabled = false;
+            if (data.success) {
+              if (refillSuccessSummary && refillBalanceForm) {
+                const sName = document.getElementById('summaryMemberName');
+                const sRfid = document.getElementById('summaryMemberRfid');
+                const sAmt = document.getElementById('summaryAmount');
+                const sNewBal = document.getElementById('summaryNewBalance');
+                const sNotif = document.getElementById('summaryMemberNotified');
+                if (sName) sName.textContent = data.member.name;
+                if (sRfid) sRfid.textContent = data.member.rfid;
+                if (sAmt) sAmt.textContent = `₱${amount.toFixed(2)}`;
+                if (sNewBal) sNewBal.textContent = `₱${parseFloat(data.member.new_balance).toFixed(2)}`;
+                if (sNotif) sNotif.style.display = data.member_notified ? 'block' : 'none';
+                refillBalanceForm.style.display = 'none';
+                refillSuccessSummary.style.display = 'block';
+                if (refillCancelBtn) refillCancelBtn.style.display = 'none';
+                submitRefillBtn.style.display = 'none';
+                if (refillDoneBtn) refillDoneBtn.style.display = '';
+              } else {
+                showAlert(data.message || 'Balance refilled successfully.', 'success');
+                resetRefillForm();
+                setTimeout(() => window.location.reload(), 1500);
+              }
+            } else {
+              showAlert(`<strong>Error:</strong> ${data.error || 'Failed to refill balance.'}`, 'danger');
+              submitRefillBtn.disabled = false;
+              submitRefillBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Refill Balance';
+            }
+          })
+          .catch(err => {
+            console.error('Refill error:', err);
+            if (refillCancelBtn) refillCancelBtn.disabled = false;
+            showAlert('Network error. Please try again.', 'danger');
+            submitRefillBtn.disabled = false;
+            submitRefillBtn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Refill Balance';
+          });
+        });
+      }
+
+      if (refillDoneBtn) {
+        refillDoneBtn.addEventListener('click', () => {
+          bootstrap.Modal.getInstance(refillBalanceModal).hide();
+          setTimeout(() => window.location.reload(), 200);
+        });
+      }
+
+      // Reset form when modal is closed
+      if (refillBalanceModal) {
+        refillBalanceModal.addEventListener('hidden.bs.modal', () => { resetRefillForm(); });
+      }
+    })();
+
+    // Backup Data Modal Functionality
+    (function() {
+      const backupDataModal = document.getElementById('backupDataModal');
+      const backupDateInput = document.getElementById('backupDate');
+      const downloadBackupBtn = document.getElementById('downloadBackupBtn');
+      const backupDataBtn = document.getElementById('backupDataBtn');
+      
+      // Handle backup data button click - close dropdown and open modal
+      if (backupDataBtn) {
+        backupDataBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          // Close the dropdown menu if it's open
+          const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('actionsDropdown'));
+          if (dropdown) {
+            dropdown.hide();
+          }
+          // Let Bootstrap handle modal opening via data-bs-toggle
+        });
+      }
+
+      // Set default date to today when modal opens
+      if (backupDataModal && backupDateInput) {
+        backupDataModal.addEventListener('show.bs.modal', () => {
+          const today = new Date().toISOString().split('T')[0];
+          backupDateInput.value = today;
+        });
+
+        // Handle download button click
+        if (downloadBackupBtn) {
+          downloadBackupBtn.addEventListener('click', () => {
+            const selectedDate = backupDateInput.value;
+            if (selectedDate) {
+              const backupUrl = '{% url "backup_members_data" %}?date=' + selectedDate;
+              window.location.href = backupUrl;
+              // Close modal after starting download
+              const modal = bootstrap.Modal.getInstance(backupDataModal);
+              if (modal) {
+                modal.hide();
+              }
+            }
+          });
+        }
+      }
+    })();
+
+    // Restore Members Modal Functionality
+    (function() {
+      function getCsrfToken() {
+        const token = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+        if (token) return token;
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+          const [key, value] = cookie.trim().split('=');
+          if (key === name) return value;
+        }
+        return '';
+      }
+
+      const restoreDataModal = document.getElementById('restoreDataModal');
+      const restoreDateInput = document.getElementById('restoreDate');
+      const confirmRestoreBtn = document.getElementById('confirmRestoreBtn');
+      const restoreAlert = document.getElementById('restoreAlert');
+      const restoreDataBtn = document.getElementById('restoreDataBtn');
+      const restoreAllCheckbox = document.getElementById('restoreAllCheckbox');
+      
+      // Handle restore data button click - close dropdown and open modal
+      if (restoreDataBtn) {
+        restoreDataBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          // Close the dropdown menu if it's open
+          const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('actionsDropdown'));
+          if (dropdown) {
+            dropdown.hide();
+          }
+          // Let Bootstrap handle modal opening via data-bs-toggle
+        });
+      }
+
+      // Set default date to today when modal opens
+      if (restoreDataModal && restoreDateInput) {
+        restoreDataModal.addEventListener('show.bs.modal', () => {
+          const today = new Date().toISOString().split('T')[0];
+          restoreDateInput.value = today;
+          if (restoreAllCheckbox) restoreAllCheckbox.checked = false;
+          if (restoreDateInput) restoreDateInput.disabled = false;
+          restoreAlert.style.display = 'none';
+        });
+
+        // Toggle date input based on restore all checkbox
+        if (restoreAllCheckbox) {
+          restoreAllCheckbox.addEventListener('change', () => {
+            if (restoreDateInput) {
+              restoreDateInput.disabled = restoreAllCheckbox.checked;
+              restoreDateInput.required = !restoreAllCheckbox.checked;
+            }
+          });
+        }
+
+        // Handle restore button click
+        if (confirmRestoreBtn) {
+          confirmRestoreBtn.addEventListener('click', async () => {
+            const restoreAll = restoreAllCheckbox ? restoreAllCheckbox.checked : false;
+            const selectedDate = restoreDateInput ? restoreDateInput.value : '';
+
+            if (!restoreAll && !selectedDate) {
+              restoreAlert.className = 'alert alert-danger mt-3';
+              restoreAlert.innerHTML = 'Please select a backup date or check "Restore all inactive members"';
+              restoreAlert.style.display = 'block';
+              return;
+            }
+
+            // Confirm action
+            const confirmMessage = restoreAll 
+              ? 'Are you sure you want to restore ALL inactive/deleted members? This will reactivate them.'
+              : `Are you sure you want to restore all deleted/inactive members from ${selectedDate}? This will reactivate them.`;
+            
+            if (!confirm(confirmMessage)) {
+              return;
+            }
+
+            // Disable button and show loading
+            confirmRestoreBtn.disabled = true;
+            confirmRestoreBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Restoring...';
+
+            try {
+              const requestBody = restoreAll 
+                ? { restore_all: true }
+                : { date: selectedDate };
+
+              const response = await fetch('{% url "restore_members_data" %}', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': getCsrfToken()
+                },
+                body: JSON.stringify(requestBody)
+              });
+
+              const data = await response.json();
+
+              if (data.success) {
+                restoreAlert.className = 'alert alert-success mt-3';
+                restoreAlert.innerHTML = `
+                  <strong>Success!</strong> ${data.message}<br>
+                  <small>Restored ${data.restored_count} member(s).</small>
+                `;
+                restoreAlert.style.display = 'block';
+
+                // Reload page after 2 seconds to see restored members
+                setTimeout(() => {
+                  window.location.reload();
+                }, 2000);
+              } else {
+                restoreAlert.className = 'alert alert-danger mt-3';
+                restoreAlert.innerHTML = `<strong>Error:</strong> ${data.error || 'Failed to restore members'}`;
+                restoreAlert.style.display = 'block';
+                confirmRestoreBtn.disabled = false;
+                confirmRestoreBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Restore Members';
+              }
+            } catch (error) {
+              restoreAlert.className = 'alert alert-danger mt-3';
+              restoreAlert.innerHTML = `<strong>Error:</strong> ${error.message}`;
+              restoreAlert.style.display = 'block';
+              confirmRestoreBtn.disabled = false;
+              confirmRestoreBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Restore Members';
+            }
+          });
+        }
+      }
+    })();
+
+    // Logout confirmation handler
+    (function() {
+      const logoutBtn = document.getElementById('logoutBtn');
+      const logoutForm = document.getElementById('logoutForm');
+      
+      if (logoutBtn && logoutForm) {
+        logoutBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          showLogoutConfirmModal();
+        });
+      }
+
+      function showLogoutConfirmModal() {
+        const modal = document.getElementById('logoutConfirmModal');
+        if (!modal) {
+          console.error('Logout confirmation modal not found');
+          // Fallback to browser confirm
+          if (confirm('Are you sure you want to logout?')) {
+            logoutForm.submit();
+          }
+          return;
+        }
+        
+        // Check if Bootstrap is available
+        if (typeof bootstrap === 'undefined') {
+          console.error('Bootstrap is not loaded');
+          // Fallback to browser confirm
+          if (confirm('Are you sure you want to logout?')) {
+            logoutForm.submit();
+          }
+          return;
+        }
+        
+        // Get or create modal instance
+        let bsModal = bootstrap.Modal.getInstance(modal);
+        if (!bsModal) {
+          bsModal = new bootstrap.Modal(modal, {
+            backdrop: true,
+            keyboard: true,
+            focus: true
+          });
+        }
+        
+        // Remove existing event listeners to prevent duplicates
+        const confirmBtn = modal.querySelector('.btn-confirm');
+        const cancelBtn = modal.querySelector('.btn-cancel');
+        
+        // Clone and replace buttons to remove old listeners
+        if (confirmBtn) {
+          const newConfirmBtn = confirmBtn.cloneNode(true);
+          confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+          newConfirmBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            bsModal.hide();
+            setTimeout(function() {
+              logoutForm.submit();
+            }, 300);
+          });
+        }
+        
+        if (cancelBtn) {
+          const newCancelBtn = cancelBtn.cloneNode(true);
+          cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+          newCancelBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            bsModal.hide();
+          });
+        }
+        
+        // Show modal
+        try {
+          bsModal.show();
+        } catch (error) {
+          console.error('Error showing modal:', error);
+          // Fallback to browser confirm
+          if (confirm('Are you sure you want to logout?')) {
+            logoutForm.submit();
+          }
+        }
+      }
+    })();
+  </script>
+
+  <!-- Reset PIN Attempts Confirmation Modal -->
+  <div class="modal fade" id="resetPinModal" tabindex="-1" aria-labelledby="resetPinModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title" id="resetPinModalLabel">
+            <i class="bi bi-arrow-counterclockwise me-2"></i>Reset PIN Attempts
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center py-4">
+          <i class="bi bi-lock-fill text-danger" style="font-size:2.5rem;"></i>
+          <p class="mt-3 mb-1 fw-semibold fs-5" id="resetPinMemberName"></p>
+          <p class="text-muted" id="resetPinStatusText"></p>
+          <p class="mt-2">This will unlock the account and reset the failed attempt counter to <strong>0</strong>.</p>
+          <div id="resetPinAlert" style="display:none;" class="alert mt-2"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmResetPinBtn">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Attempts
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Reset PIN Attempts ----------
+    (function () {
+      let currentResetMemberId = null;
+
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.reset-pin-btn');
+        if (!btn) return;
+
+        currentResetMemberId = btn.dataset.memberId;
+        const name = btn.dataset.memberName;
+        const locked = btn.dataset.isLocked === 'true';
+        const attempts = parseInt(btn.dataset.attempts, 10);
+
+        document.getElementById('resetPinMemberName').textContent = name;
+        document.getElementById('resetPinStatusText').textContent = locked
+          ? 'Account is currently LOCKED (5 failed attempts).'
+          : `Failed attempts: ${attempts}/5`;
+
+        const alertEl = document.getElementById('resetPinAlert');
+        alertEl.style.display = 'none';
+        alertEl.textContent = '';
+
+        const modal = new bootstrap.Modal(document.getElementById('resetPinModal'));
+        modal.show();
+      });
+
+      document.getElementById('confirmResetPinBtn').addEventListener('click', function () {
+        if (!currentResetMemberId) return;
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Resetting…';
+
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch('{% url "api_reset_pin_attempts" %}', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+          body: JSON.stringify({ member_id: currentResetMemberId }),
+        })
+          .then(r => r.json())
+          .then(data => {
+            const alertEl = document.getElementById('resetPinAlert');
+            if (data.success) {
+              alertEl.className = 'alert alert-success mt-2';
+              alertEl.textContent = data.message;
+              alertEl.style.display = 'block';
+              setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('resetPinModal')).hide();
+                location.reload();
+              }, 1200);
+            } else {
+              alertEl.className = 'alert alert-danger mt-2';
+              alertEl.textContent = data.error || 'Failed to reset PIN attempts.';
+              alertEl.style.display = 'block';
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Reset Attempts';
+            }
+          })
+          .catch(() => {
+            const alertEl = document.getElementById('resetPinAlert');
+            alertEl.className = 'alert alert-danger mt-2';
+            alertEl.textContent = 'Network error. Please try again.';
+            alertEl.style.display = 'block';
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Reset Attempts';
+          });
+      });
+    })();
+  </script>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-labelledby="logoutConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="logoutConfirmModalLabel">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            Confirm Logout
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <i class="bi bi-exclamation-triangle-fill warning-icon"></i>
+          <p>Are you sure you want to logout?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-confirm">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% include 'admin_panel/partials/generate_report_modal.html' %}
+  {% include 'admin_panel/partials/generate_report_js.html' %}
+
+  {% include 'admin_panel/partials/footer.html' %}
+
+</body>
+</html>
